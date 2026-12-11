@@ -622,6 +622,10 @@ export function EditorPane(props: EditorPaneProps) {
     return spacedView(base ?? plainView(props.content), gap.line, gap.rows)
   })
   const foldsFor = new Map<string, FoldRegion[]>()
+  const positions = new Map<
+    string,
+    { line: number; col: number; top: number }
+  >()
   let refolding = false
 
   const docText = (): string => folded()?.source ?? editor?.plainText ?? ''
@@ -2837,22 +2841,32 @@ export function EditorPane(props: EditorPaneProps) {
   createEffect(
     on(
       () => props.path,
-      () => {
+      (path, previousPath) => {
         if (!editor) {
           return
         }
+        if (previousPath) {
+          const { row, col } = editor.logicalCursor
+          positions.set(previousPath, {
+            col,
+            line: realLine(row),
+            top: editor.scrollY,
+          })
+        }
         scheduleCursorSync()
-        const regions =
-          props.path === null || props.path === undefined
-            ? []
-            : (foldsFor.get(props.path) ?? [])
+        const regions = path ? (foldsFor.get(path) ?? []) : []
         const view =
           regions.length > 0 ? foldView(props.content, regions) : null
         setFolded(view)
         rememberFolds(view?.folds ?? [])
         applyFoldText(view ? view.text : props.content)
-        editor.setCursor(0, 0)
-        history.reset({ content: props.content, cursor: 0 })
+        const position = path ? positions.get(path) : undefined
+        forgetLayout()
+        // Scrolling can move the caret, so place it after restoring the viewport.
+        scrollToRow(position?.top ?? 0)
+        const row = shownLine(Math.min(position?.line ?? 0, lineCount() - 1))
+        editor.setCursor(row, position?.col ?? 0)
+        history.reset({ content: props.content, cursor: documentOffset() })
         editor.syntaxStyle = getSyntaxStyle()
         rehighlight(props.content)
       }

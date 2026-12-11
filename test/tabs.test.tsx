@@ -6,6 +6,7 @@ import {
   openFile,
   openPalette,
   press,
+  pressTimes,
   settle,
 } from './helpers'
 
@@ -105,6 +106,39 @@ test('Ctrl+PgUp/PgDn and Ctrl+Opt+arrows step through tabs', async () => {
 
   await press(t, (i) => i.pressKeys(['\u001B[1;7C']))
   expect(t.captureCharFrame()).toContain('const two = 2')
+})
+
+test('switching pinned tabs restores each caret and viewport', async () => {
+  const lines = (name: string) =>
+    Array.from({ length: 60 }, (_, row) => `${name} line ${row + 1}`).join('\n')
+  const t = await launch(
+    fixture({ 'a.txt': lines('alpha'), 'b.txt': lines('beta') })
+  )
+
+  await openFile(t, 'a.txt')
+  await pressTimes(t, 35, (i) => i.pressArrow('down'))
+  await pressTimes(t, 3, (i) => i.pressArrow('right'))
+  const firstView = t
+    .captureCharFrame()
+    .split('\n')[1]!
+    .match(/alpha line \d+/u)?.[0]
+  expect(firstView).toBeDefined()
+  expect(t.captureCharFrame()).toContain('Ln 36, Col 4')
+
+  await openFile(t, 'b.txt')
+  expect(t.captureCharFrame()).toContain('Ln 1, Col 1')
+  await pressTimes(t, 4, (i) => i.pressArrow('down'))
+  await pressTimes(t, 2, (i) => i.pressArrow('right'))
+
+  const aTab = t.captureCharFrame().split('\n')[0]!.indexOf('a.txt')
+  await t.mockMouse.click(aTab, 0)
+  await settle(t)
+  expect(t.captureCharFrame()).toContain('Ln 36, Col 4')
+  expect(t.captureCharFrame().split('\n')[1]).toContain(firstView!)
+
+  await press(t, (i) => i.pressKeys(['\u001B[6;5~']))
+  expect(t.captureCharFrame()).toContain('beta line 5')
+  expect(t.captureCharFrame()).toContain('Ln 5, Col 3')
 })
 
 test('clicking an overflow counter opens the list of open tabs', async () => {

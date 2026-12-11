@@ -810,6 +810,8 @@ that off, `extensionRegistry` points it at a fork),
 file watching with conflict prompts, a save-all palette command (every unsaved tab
 through the same clash-safe path the blur autosave uses, skips and failures named),
 per-project session restore,
+caret line and column and the top visible editor row remembered per file while switching
+tabs in the current workspace (`positions` in `src/ui/EditorPane.tsx`),
 switching the folder druk is open on without leaving druk (`Ctrl+Opt+W`, palette →
 Workspace → Switch workspace…, or a click on the project name in the sidebar header,
 which is the one place the open folder is named and so the one place a reader looking
