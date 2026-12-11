@@ -450,7 +450,8 @@ than under it. `isImagePath` (`src/core/image.ts`) is all that is left of the ol
 pipeline — the decoders, the cell painting and the escape handling are the core's now, and
 what that removed is written up in OPENTUI-TRADEOFFS.md), a rendered view for markdown files (`Ctrl+Opt+M`, palette → View — OpenTUI's
 `<markdown>` renderable over the editor slot, per path so each tab keeps the view it
-was left in, rendering the buffer rather than the file so unsaved edits show, and reached
+was left in, with its vertical offset restored across tab switches and source toggles
+independently of the source cursor. It renders the buffer so unsaved edits show and is reached
 from a `¶ preview` / `¶ source` button at the right of the tab strip that is drawn only
 while a markdown tab is up — the command alone is one nobody finds; `markdownPreview`,
 settings → Editor → Open markdown rendered, makes that the state a `.md` tab opens in,

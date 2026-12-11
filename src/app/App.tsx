@@ -128,6 +128,7 @@ export function App(props: {
   const single = props.openFile ?? null
 
   const restored = restoreWorkspace(rootDir, single, props.diffs)
+  const markdownScroll = new Map<string, number>()
 
   const status = createStatus()
   copyOnSelect(status.say)
@@ -1181,8 +1182,8 @@ export function App(props: {
                 </box>
               )}
             </Show>
-            <Show when={workspace.renderedPath()}>
-              {(path: () => string) => (
+            <Show when={workspace.renderedPath()} keyed>
+              {(path: string) => (
                 <box
                   position="absolute"
                   top={0}
@@ -1192,12 +1193,13 @@ export function App(props: {
                   zIndex={40}
                 >
                   <MarkdownView
-                    path={path()}
-                    name={basename(path())}
-                    content={workspace.buffers[path()]?.content ?? ''}
+                    name={basename(path)}
+                    content={workspace.buffers[path]?.content ?? ''}
                     width={slotWidth()}
                     focused={panes.focus() === 'editor'}
                     blocked={overlays.overlay()}
+                    scrollTop={markdownScroll.get(path) ?? 0}
+                    onSaveScroll={(top) => markdownScroll.set(path, top)}
                     onFocus={() => panes.setFocus('editor')}
                     onShowSource={workspace.toggleRendered}
                   />

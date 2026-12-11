@@ -4,6 +4,7 @@ import {
   fixture,
   launch,
   openFile,
+  press,
   pressEscape,
   runCommand,
   settle,
@@ -102,4 +103,51 @@ test('markdownPreview opens a markdown file rendered, and the toggle still reach
 
   await openFile(t, 'a.ts')
   await until(t, () => frame(t).includes('const a = 1'))
+})
+
+test('rendered markdown remembers its scroll across tabs and source toggles', async () => {
+  const document = (name: string) =>
+    Array.from({ length: 60 }, (_, row) => `${name} paragraph ${row + 1}`).join(
+      '\n\n'
+    )
+  const t = await launch(
+    fixture({ 'alpha.md': document('alpha'), 'beta.md': document('beta') }),
+    { markdownPreview: true }
+  )
+  const firstVisible = (name: string) =>
+    frame(t).match(new RegExp(`${name} paragraph \\d+`, 'u'))?.[0]
+
+  await openFile(t, 'alpha.md')
+  await until(t, () => firstVisible('alpha') === 'alpha paragraph 1')
+  await press(t, (i) => i.pressKeys(['\u001B[6~']))
+  const alphaTop = firstVisible('alpha')
+  expect(alphaTop).toBeDefined()
+  expect(alphaTop).not.toBe('alpha paragraph 1')
+
+  await openFile(t, 'beta.md')
+  await until(t, () => firstVisible('beta') === 'beta paragraph 1')
+  const betaRow = frame(t)
+    .split('\n')
+    .findIndex((line) => line.includes('beta paragraph 1'))
+  const betaColumn = frame(t).split('\n')[betaRow]!.indexOf('beta paragraph 1')
+  await t.mockMouse.scroll(betaColumn, betaRow, 'down')
+  await settle(t)
+  const betaTop = firstVisible('beta')
+  expect(betaTop).toBeDefined()
+  expect(betaTop).not.toBe('beta paragraph 1')
+
+  await press(t, (i) => i.pressKeys(['\u001B[5;5~']))
+  await until(t, () => firstVisible('alpha') === alphaTop)
+
+  await press(t, (i) => i.pressTab())
+  await until(t, () => frame(t).includes('Ln 1, Col 1'))
+  await press(t, (i) => i.pressArrow('right'))
+  await until(t, () => frame(t).includes('Ln 1, Col 2'))
+  await runCommand(t, 'Markdown: rendered')
+  await until(t, () => firstVisible('alpha') === alphaTop)
+  await press(t, (i) => i.pressTab())
+  await until(t, () => frame(t).includes('Ln 1, Col 2'))
+
+  await press(t, (i) => i.pressKeys(['\u001B[6;5~']))
+  await until(t, () => firstVisible('beta') === betaTop)
 })

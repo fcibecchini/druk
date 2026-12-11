@@ -4,22 +4,23 @@ import type {
   TreeSitterClient,
 } from '@opentui/core'
 import { useRenderer, useTerminalDimensions } from '@opentui/solid'
-import { createEffect, createMemo, createSignal, on, onMount } from 'solid-js'
+import { createMemo, createSignal, on, onCleanup, onMount } from 'solid-js'
 
 import { getSyntaxStyle, highlightClient } from '../languages/highlight'
 import { paintedTheme, ui } from '../themes'
-import { scrollbarOptions } from './list'
+import { restoreScroll, scrollbarOptions } from './list'
 import { mermaidRenderer } from './mermaidBlock'
 import { Page } from './PanelHeader'
 import { useKeys } from './useKeys'
 
 interface MarkdownViewProps {
-  path: string
   name: string
   content: string
   width: number
   focused: boolean
   blocked: boolean
+  scrollTop: number
+  onSaveScroll: (top: number) => void
   onFocus: () => void
   onShowSource: () => void
 }
@@ -64,15 +65,6 @@ export function MarkdownView(props: MarkdownViewProps) {
       box.scrollTop = Math.max(0, row)
     }
   }
-
-  // Keyed on the path: the content changes on every keystroke, and a scroll reset would jump.
-  createEffect(
-    on(
-      () => props.path,
-      () => scrollTo(0),
-      { defer: true }
-    )
-  )
 
   const page = () => Math.max(1, dimensions().height - 3)
 
@@ -124,7 +116,14 @@ export function MarkdownView(props: MarkdownViewProps) {
   return (
     <Page title={` ${props.name}`} hints={hints()} onFocus={props.onFocus}>
       <scrollbox
-        ref={(el: ScrollBoxRenderable) => (box = el)}
+        ref={(el: ScrollBoxRenderable) => {
+          box = el
+          const cancelRestore = restoreScroll(el, props.scrollTop)
+          onCleanup(() => {
+            cancelRestore()
+            props.onSaveScroll(el.scrollTop)
+          })
+        }}
         flexGrow={1}
         backgroundColor={ui.solidBg}
         paddingLeft={2}
