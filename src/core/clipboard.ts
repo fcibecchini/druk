@@ -36,7 +36,12 @@ export function copyToClipboard(text: string): boolean {
     if (!Bun.which(command)) {
       continue
     }
-    const run = spawnSync(command, args, { input: text, timeout: 2000 })
+    // Clipboard owners such as wl-copy fork: capturing their inherited pipes waits for the owner.
+    const run = spawnSync(command, args, {
+      input: text,
+      stdio: ['pipe', 'ignore', 'ignore'],
+      timeout: 2000,
+    })
     if (!run.error && run.status === 0) {
       return true
     }

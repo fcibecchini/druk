@@ -123,7 +123,8 @@ a drag when the mouse comes up (`copyOnSelect` in `src/ui/selection.ts`, off the
 renderer's own `selection` event, which is emitted by `finishSelection` and so
 fires once per drag rather than per row crossed), a click-selection from the
 handler that made it. `copyText` there is the one copy — subprocess and OSC 52
-both, as Ctrl+C does — and an empty selection is skipped, which is what keeps the
+both, as Ctrl+C does. The clipboard subprocess discards its output so a forked
+clipboard owner cannot hold a pipe open. An empty selection is skipped, which keeps the
 click that ends a double-click from overwriting what the double-click just took
 (OpenTUI has no such
 event, so both are counted from consecutive mouse-downs at one cell, the way the
@@ -1237,8 +1238,10 @@ the keymap runs *before* the textarea, so a binding there does not shadow the ed
 key, it deletes it. Previous/next tab carried it as an alias and is down to
 Ctrl+Opt+←/→ and Ctrl+PgUp/PgDn for that reason.
 
-Text is selectable with the mouse in the editor's buffer and in a diff pane, and
-nowhere else: every text renderable is selectable by default, so a drag across a tree
+Text is selectable with the mouse in the editor buffer, diff panes, and rendered
+Markdown. In rendered Markdown, releasing the mouse copies the displayed text, and
+Ctrl+C copies the current selection again. Because text renderables default to selectable,
+a drag across a tree
 row would otherwise select that chrome text. `allowSelectionIn` (`src/ui/selection.ts`)
 is the one place the renderer's `startSelection` is wrapped, and a surface that wants
 the drag registers itself there — a descendant of a registered renderable counts, the

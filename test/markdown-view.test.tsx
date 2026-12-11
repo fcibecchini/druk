@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 
+import { copyToClipboard, readClipboard } from '../src/core/clipboard'
 import {
   fixture,
   launch,
@@ -55,6 +56,23 @@ test('Esc on the rendered page goes back to the text', async () => {
 
   await pressEscape(t)
   await until(t, () => frame(t).includes('# Title'))
+})
+
+test('dragging over rendered Markdown copies its visible text, and Ctrl+C copies it again', async () => {
+  const t = await launch(fixture({ 'doc.md': DOC }))
+  await render(t)
+  await until(t, () => frame(t).includes('Some bold prose.'))
+  const lines = frame(t).split('\n')
+  const row = lines.findIndex((line) => line.includes('Some bold prose.'))
+  const col = lines[row]!.indexOf('Some bold prose.')
+
+  await t.mockMouse.drag(col, row, col + 'Some bold prose'.length, row)
+  await settle(t)
+  expect(readClipboard()).toBe('Some bold prose.')
+
+  copyToClipboard('other clipboard text')
+  await press(t, (input) => input.pressKey('c', { ctrl: true }))
+  expect(readClipboard()).toBe('Some bold prose.')
 })
 
 test('the rendered view shows unsaved edits, not the file on disk', async () => {

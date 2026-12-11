@@ -11,6 +11,7 @@ import { paintedTheme, ui } from '../themes'
 import { restoreScroll, scrollbarOptions } from './list'
 import { mermaidRenderer } from './mermaidBlock'
 import { Page } from './PanelHeader'
+import { allowSelectionIn } from './selection'
 import { useKeys } from './useKeys'
 
 interface MarkdownViewProps {
@@ -131,6 +132,7 @@ export function MarkdownView(props: MarkdownViewProps) {
         scrollbarOptions={scrollbarOptions(ui.solidBg)}
       >
         <markdown
+          ref={allowSelectionIn}
           content={props.content}
           syntaxStyle={style()}
           renderNode={diagrams().renderNode}

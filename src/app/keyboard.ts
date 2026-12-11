@@ -1,9 +1,11 @@
 import { dirname } from 'node:path'
 
 import type { KeyEvent } from '@opentui/core'
+import { useRenderer } from '@opentui/solid'
 
 import { parentRow, rowArea, rowRel } from '../core/changeTree'
 import { secondary } from '../core/keybindings'
+import { copyMouseSelection } from '../ui/selection'
 import { useKeys } from '../ui/useKeys'
 import type { CommandActions } from './commands'
 import type { AppContext } from './context'
@@ -12,6 +14,7 @@ import { matchKeymap } from './keymap'
 export function installKeyboard(ctx: AppContext, actions: CommandActions) {
   const {
     settings,
+    status,
     tree,
     panes,
     editor,
@@ -28,6 +31,7 @@ export function installKeyboard(ctx: AppContext, actions: CommandActions) {
     editorCovered,
   } = ctx
   const { config } = settings
+  const renderer = useRenderer()
 
   const togglePeek = () => overlays.setPeek((peeking) => !peeking)
 
@@ -159,7 +163,16 @@ export function installKeyboard(ctx: AppContext, actions: CommandActions) {
 
     // Ahead of the keymap, or Ctrl+Opt+C would quit.
     if (key.ctrl && k === 'c' && !secondary(key) && !editorOwnsCopy()) {
-      return claim(prompts.quit)
+      key.preventDefault()
+      const markdownFocused =
+        panes.focus() === 'editor' &&
+        workspace.renderedPath() !== null &&
+        workspace.page() === null &&
+        preview.target() === null
+      if (!markdownFocused || !copyMouseSelection(renderer, status.say)) {
+        prompts.quit()
+      }
+      return
     }
 
     // The open completion menu owns Ctrl+N/P, or they would open a file picker mid-word.

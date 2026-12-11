@@ -44,23 +44,30 @@ export function copyText(
   text: string,
   say: (message: string) => void
 ) {
-  copyToClipboard(text)
   renderer.copyToClipboardOSC52(text)
+  copyToClipboard(text)
   // A trailing newline ends the last line, it does not start another: a triple-click takes one line.
   const rows = text.split('\n')
   const lines = rows.at(-1) === '' ? rows.length - 1 : rows.length
   say(lines > 1 ? `Copied ${lines} lines` : `Copied ${cut(text, 40)}`)
 }
 
+export function copyMouseSelection(
+  renderer: CliRenderer,
+  say: (message: string) => void
+): boolean {
+  const text = renderer.getSelection()?.getSelectedText()
+  if (!text) {
+    return false
+  }
+  copyText(renderer, text, say)
+  return true
+}
+
 /** A finished drag is a copy: the renderer emits `selection` when the mouse comes up. */
 export function copyOnSelect(say: (message: string) => void) {
   const renderer = useRenderer()
-  const copy = () => {
-    const text = renderer.getSelection()?.getSelectedText()
-    if (text) {
-      copyText(renderer, text, say)
-    }
-  }
+  const copy = () => copyMouseSelection(renderer, say)
   renderer.on('selection', copy)
   onCleanup(() => renderer.off('selection', copy))
 }
